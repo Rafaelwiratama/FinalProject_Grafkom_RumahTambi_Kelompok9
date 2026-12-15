@@ -178,8 +178,6 @@ Fitur yang telah berhasil ditunjukkan selama pengembangan meliputi pemuatan kawa
 | Dosen pengampu | Wijayanti Nurul Khotimah, S.Kom., M.Sc., Ph.D. |
 | Anggota yang tercatat dalam dokumentasi progres | Rafael Mulia Wiratama Simarmata — 5025241196 |
 
-> Daftar anggota kelompok lengkap dan pembagian kontribusi mengikuti laporan final kelompok. Lengkapi bagian tersebut di laporan sebelum pengumpulan apabila anggota lain belum tercantum.
-
 ---
 
 **Rumah Tambi — Dokumentasi arsitektur dan budaya Sulawesi Tengah dalam lingkungan 3D interaktif.**
