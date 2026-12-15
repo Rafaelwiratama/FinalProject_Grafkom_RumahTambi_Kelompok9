@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f0e7" />
+    <title>Rumah Tambi — Eksplorasi 3D</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand-mark" aria-hidden="true">T</div>
+        <div class="brand-copy">
+          <div class="eyebrow">DOKUMENTASI ARSITEKTUR • SULAWESI TENGAH</div>
+          <h1>Rumah Tambi</h1>
+        </div>
+        <div class="top-status"><span class="status-dot"></span><span id="statusText">Menyiapkan penampil 3D…</span></div>
+      </header>
+
+      <main class="stage">
+        <section class="viewer" aria-label="Penampil model Rumah Tambi 3D">
+          <div id="viewport"></div>
+          <div class="view-label" id="viewLabel">PANDANGAN BEBAS</div>
+          <div class="loading" id="loadingPanel">
+            <div class="spinner"></div>
+            <strong id="loadingTitle">Memuat model Rumah Tambi</strong>
+            <span id="loadingDetail">Membaca file GLB…</span>
+            <div class="progress-track"><div id="progressBar"></div></div>
+          </div>
+          <div class="error-panel" id="errorPanel" hidden>
+            <strong>Model belum berhasil dimuat</strong>
+            <p id="errorMessage">Pastikan file GLB tersedia di public/models/RumahTambi.glb.</p>
+          </div>
+          <div class="viewer-hint">Drag untuk orbit · Scroll untuk zoom · Hover / klik objek untuk membaca informasi</div>
+          <div class="toolbar" aria-label="Kontrol kamera">
+            <button data-view="front" class="view-button active">Depan</button>
+            <button data-view="side" class="view-button">Samping</button>
+            <button data-view="back" class="view-button">Belakang</button>
+            <button data-view="top" class="view-button">Atas</button>
+            <button data-view="interior" class="view-button">Dalam</button>
+            <span class="toolbar-divider"></span>
+            <button id="walkModeButton" class="walk-button" type="button" aria-pressed="false">Jalan</button>
+            <button id="resetCamera" class="quiet-button">Reset</button>
+            <button id="fullscreenButton" class="quiet-button">Layar penuh</button>
+          </div>
+        </section>
+
+        <aside class="info-panel">
+          <div class="panel-heading">
+            <div class="eyebrow">JELAJAHI KAWASAN</div>
+            <h2>Arsitektur & kehidupan</h2>
+            <p>Kenali bagian bangunan, lingkungan, dan artefak budaya melalui model tiga dimensi.</p>
+          </div>
+          <div class="info-card" id="infoCard">
+            <div class="info-tag" id="infoCategory">PANDUAN</div>
+            <h3 id="infoTitle">Arahkan kursor ke objek</h3>
+            <p id="infoDescription">Informasi objek akan muncul di sini. Coba arahkan kursor ke rumah, tangga, pagar, vegetasi, tungku, atau artefak yang tersedia.</p>
+            <div class="fact-list" id="infoFacts">
+              <div><span>Interaksi</span><strong>Hover / klik</strong></div>
+              <div><span>Kamera</span><strong>Orbit 360°</strong></div>
+            </div>
+          </div>
+          <div class="quick-guide">
+            <h3>Panduan navigasi</h3>
+            <div class="guide-row"><span class="keycap">Drag</span><span>Putar sudut pandang</span></div>
+            <div class="guide-row"><span class="keycap">Scroll</span><span>Perbesar atau perkecil</span></div>
+            <div class="guide-row"><span class="keycap">Klik objek</span><span>Tahan informasi objek</span></div>
+            <div class="guide-row"><span class="keycap">WASD</span><span>Berjalan saat mode Jalan aktif</span></div>
+            <div class="guide-row"><span class="keycap">Mouse</span><span>Melihat ke segala arah</span></div>
+            <div class="guide-row"><span class="keycap">Shift</span><span>Berlari</span></div>
+            <div class="guide-row"><span class="keycap">Space</span><span>Melompat</span></div>
+            <div class="guide-row"><span class="keycap">E</span><span>Deskripsi objek / buka-tutup pintu</span></div>
+            <div class="guide-row"><span class="keycap">Esc</span><span>Keluar dari mode Jalan</span></div>
+          </div>
+          <div class="panel-foot">PROTOTIPE EKSPLORASI 3D · RUMAH TAMBI</div>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
