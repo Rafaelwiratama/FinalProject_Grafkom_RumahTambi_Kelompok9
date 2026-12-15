@@ -5,8 +5,6 @@
 
 Rumah Tambi adalah proyek dokumentasi arsitektur dan budaya Sulawesi Tengah dalam bentuk kawasan 3D interaktif. Model lingkungan dan bangunan disiapkan menggunakan **Blender**, kemudian diintegrasikan ke aplikasi web menggunakan **JavaScript dan Three.js** agar pengguna dapat melihat kawasan dari beberapa sudut, memeriksa elemen arsitektur, dan membaca informasi objek.
 
-> **Catatan distribusi aset:** Tidak seluruh file proyek disimpan di GitHub karena jumlah aset dan ukuran file keseluruhannya besar. File Blender utama serta folder lengkap aplikasi Three.js disediakan melalui Google Drive. Tautan unduhan resmi proyek dicantumkan di bagian [Aset dan file proyek](#aset-dan-file-proyek).
-
 ---
 
 ## Daftar isi
