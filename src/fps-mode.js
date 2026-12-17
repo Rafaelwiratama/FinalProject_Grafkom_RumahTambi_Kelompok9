@@ -121,10 +121,10 @@ function getTriangleCount(geometry) {
   return Math.floor((geometry.attributes.position?.count ?? 0) / 3);
 }
 
-// The current Blender/GLB has a full triangular front gable panel behind each
+// The current Blender-derived scene has a full triangular front gable panel behind each
 // decorative door. The door leaf can swing open, but that uncut panel still blocks
 // the entrance. Cut a real rectangular aperture in the loaded Three.js geometry.
-// This is a runtime-only edit: the source .blend and original GLB remain untouched.
+// This is a runtime-only edit: the source .blend and source Blender file remains untouched.
 const TAMBI_DOOR_OPENING_RECT = {
   minX: -0.08,
   maxX: 1.04,
@@ -212,7 +212,7 @@ function carveDoorRectangleFromMesh(mesh, { addRevealFaces = false } = {}) {
   const position = geometry?.getAttribute?.('position');
   let normal = geometry?.getAttribute?.('normal');
   if (!geometry || !position) return null;
-  // GLTFLoader may share one BufferGeometry resource across four duplicated houses.
+  // The JavaScript geometry builder shares BufferGeometry resources across duplicated house nodes.
   // Once the common local geometry is carved, the remaining house nodes already
   // inherit the same doorway; count those instances as successfully handled.
   if (geometry.userData?.tambiDoorwayCarved) {
@@ -343,7 +343,7 @@ function carveFrontGableDoorways(modelRoot, makeGeometry) {
     const isBase = /papan\s+dasar\s+segitiga\s+utuh/i.test(path);
     const isFacade = /sirap\s+fasad\s+bertumpuk/i.test(path);
     if (isFacade) {
-      // In the current GLB the three fascia-shingle groups already leave the
+      // In the current source scene the three fascia-shingle groups already leave the
       // central door opening clear. Preserve their material groups and detail.
       report.facadePanelsDetected.push(object.name || path);
       report.facadePanelsPreserved.push(object.name || path);
@@ -395,7 +395,7 @@ function carveFrontGableDoorways(modelRoot, makeGeometry) {
 }
 
 function normalizeDoorObjectName(name) {
-  // GLB exporters/loaders can expose the same Blender name as either
+  // model export pipelines can expose the same Blender name as either
   // 'Daun pintu kayu' or 'Daun_pintu_kayu'. Normalize before matching.
   return String(name ?? '')
     .normalize('NFKC')
@@ -459,7 +459,7 @@ function collectDoorAssemblies(modelRoot) {
     });
     if (!doorParts.some((object) => object === leaf)) continue;
 
-    // The actual GLB stores the door leaf as a centered local mesh with its width
+    // The source geometry stores the door leaf as a centered local mesh with its width
     // along local X, height along local Y, and thickness along local Z. Compute
     // the hinge from the leaf's local bounds, not the combined world AABB of boards.
     if (!leaf.geometry.boundingBox) leaf.geometry.computeBoundingBox();
@@ -578,7 +578,7 @@ const STAIR_TREAD_PATTERN = /^(?:Tambi 0[2-4]\s*\|\s*)?Anak tangga\s*\d+$/i;
 // continuous indoor walking surface so the FPS capsule does not pogo at board seams.
 const DECK_FLOOR_BOARD_PATTERN = /^papan\s+lantai\s+dek\s+\d+$/i;
 // Measured directly from the current RumahTambi.glb terrain accessor and node transform.
-// This is used only if GLTFLoader does not expose the named terrain mesh to the FPS root.
+// This fallback is used if the named terrain mesh is not present in the FPS root.
 const MEASURED_GLB_GROUND_BOUNDS = new Box3(
   new Vector3(-24.65, -0.0793, -21.025),
   new Vector3(24.65, 0.0896, 22.475),
@@ -598,7 +598,7 @@ const STRUCTURAL_COLLIDER_PATTERN =
   /pagar|fence|gerbang|gate|dinding|wall|tiang|kolom|umpak|pondasi|bracing|kusen|ambang pintu|balok|gelondong|papan|pintu|door|lumbung|bangunan samping|kolong|railing|struktur|tangga\s*\|\s*sisi/i;
 const DYNAMIC_DOOR_PART_PATTERN =
   /daun pintu kayu|papan vertikal daun pintu|bukaan pintu\s*\|\s*ruang gelap/i;
-// GLB raycasts can hit the sill/lintel before the moving leaf. These are valid door
+// Scene raycasts can hit the sill/lintel before the moving leaf. These are valid door
 // interaction targets too, but must remain static structural collision where appropriate.
 const DOOR_INTERACTION_PATTERN =
   /daun\s+pintu\s+kayu|papan\s+vertikal\s+daun\s+pintu|bukaan\s+pintu\s*\|\s*ruang\s+gelap|ambang\s+pintu\s+bawah|kusen\s+pintu\s*\|\s*ambang\s+atas|kusen\s+pintu\s*\|\s*tiang/i;
@@ -682,7 +682,7 @@ function createCollisionRampSegment(collisionRoot, material, unit, label, start,
  * on the runtime node-name traversal that previously produced no usable ramp
  * in the user's browser session.
  *
- * Coordinates below are GLB world coordinates measured from:
+ * Coordinates below are Scene world coordinates measured from:
  * - Anak tangga 01 and 10 bounding boxes
  * - Jalur tanah utama menuju tangga
  * - Papan lantai dek 01..23
@@ -1115,7 +1115,7 @@ function buildCollisionOctree(modelRoot, nonColliderPattern, doors = []) {
 
   // IMPORTANT: always create a floor collider. The console screenshot showed
   // that the runtime could not resolve the named terrain (surfaceMeshes: 0,
-  // fallbackGround: null), even though the uploaded GLB contains it. Use the
+  // fallbackGround: null), even though the source scene contains it. Use the
   // measured GLB ground bounds as a deterministic fallback instead of leaving
   // the player with no floor at all.
   let terrainBounds;
@@ -1255,7 +1255,7 @@ export class RumahTambiFPS {
   }) {
     if (!camera?.isCamera) throw new TypeError('RumahTambiFPS: camera harus berupa kamera Three.js.');
     if (!renderer?.domElement) throw new TypeError('RumahTambiFPS: renderer tidak tersedia.');
-    if (!modelRoot?.isObject3D) throw new TypeError('RumahTambiFPS: model GLB belum dimuat.');
+    if (!modelRoot?.isObject3D) throw new TypeError('RumahTambiFPS: model geometri belum dimuat.');
 
     this.camera = camera;
     this.renderer = renderer;
@@ -1459,7 +1459,7 @@ export class RumahTambiFPS {
 
   findDoorAlongView(maxDistance = 5.0) {
     // Resolve the doorway from the actual FPS crosshair ray. This does not depend
-    // on which metadata ancestor GLTFLoader returned for the information card.
+    // on which metadata ancestor the geometry scene builder supplied for the information card.
     if (!this.camera || !this.doors?.length || !this.raycaster) return null;
     this.camera.getWorldDirection(this.forward);
     this.raycaster.set(this.camera.position, this.forward);
@@ -1585,7 +1585,7 @@ export class RumahTambiFPS {
 
   /**
    * Ground support in addition to the low-poly Octree.
-   * Some GLB ground patches are very thin and can be missed by a capsule
+   * Some Ground patches are very thin and can be missed by a capsule
    * during the first physics frame. Probe the authored walkable meshes from
    * above, then snap the player's feet to the nearest valid surface.
    */
@@ -2136,7 +2136,7 @@ export class RumahTambiFPS {
     const maxDistance = this.options.maxFocusDistance;
 
     // Broad-phase ray/sphere checks keep focus responsive with thousands of
-    // metadata-bearing GLB meshes; exact triangle raycasts run only on nearby hits.
+    // metadata-bearing scene meshes; exact triangle raycasts run only on nearby hits.
     for (const record of this.focusRecords) {
       const object = record.object;
       if (!this.isEffectivelyVisible(object)) continue;

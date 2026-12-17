@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRumahTambiFPS } from './fps-mode.js';
+import { createRumahTambiModel } from './generated/geometry-model.js';
 import './style.css';
 
-const MODEL_URL = '/models/RumahTambi.glb';
 const viewport = document.querySelector('#viewport');
 const statusText = document.querySelector('#statusText');
 const loadingPanel = document.querySelector('#loadingPanel');
@@ -30,7 +29,7 @@ const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1500);
 camera.position.set(24, 17, 24);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-// Keep GPU framebuffer use predictable on laptops with a large 77.9 MB GLB.
+// Keep GPU framebuffer use predictable for the detailed JavaScript geometry scene.
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // AgX gives smoother highlights and keeps base material colors from washing out.
@@ -40,7 +39,7 @@ renderer.shadowMap.enabled = false;
 viewport.appendChild(renderer.domElement);
 
 // Daylight balance: lower energy than the previous setup, so wood, thatch,
-// foliage, soil and stone retain their exported GLB base colors. Shadows stay off
+// foliage, soil and stone retain their Blender-derived PBR base colors. Shadows stay off
 // for smoother orbiting on a laptop.
 scene.add(new THREE.HemisphereLight(0xe4efff, 0x79664d, 0.78));
 const sun = new THREE.DirectionalLight(0xfff0dc, 1.15);
@@ -133,14 +132,13 @@ const knowledge = [
   },
   {
     key: 'bamboo|bambu|rumbia|roof|atap|wall|dinding|floor|lantai', title: 'Komponen bangunan', category: 'ARSITEKTUR',
-    description: 'Komponen rumah seperti rangka kayu, penutup atap, dinding, lantai, dan tiang membentuk satu sistem bangunan. Arahkan kursor pada bagian lain untuk melihat informasi yang lebih spesifik bila nama objek di file GLB dapat dikenali.',
+    description: 'Komponen rumah seperti rangka kayu, penutup atap, dinding, lantai, dan tiang membentuk satu sistem bangunan. Arahkan kursor pada bagian lain untuk melihat informasi yang lebih spesifik bila nama objek pada model dapat dikenali.',
     facts: [['Kategori','Elemen bangunan'],['Material representasi','Kayu, bambu, serat alami'],['Fungsi','Struktur dan pelindung ruang']]
   },
 ];
 
 function metadataFacts(custom, object) {
-  // Blender exporter stores the facts in infoFactsText as a pipe-delimited string.
-  // Support both that format and array-based metadata from other exporters.
+
   const raw = custom.infoFactsText ?? custom.ModelNote ?? custom['Model Note'] ??
     custom.infoFacts ?? custom.facts ?? custom.Facts;
 
@@ -201,7 +199,7 @@ function findSpecificArchitecturalInfo(object) {
     return {
       title: `Tangga Rumah Panggung — ${unit}`,
       category: 'SIRKULASI VERTIKAL',
-      description: `Tangga kayu menghubungkan permukaan pekarangan dengan dek lantai ${unit}. Pada model GLB, setiap unit memiliki sepuluh anak tangga berurutan dengan kenaikan sekitar 0,224 meter per anak tangga. Dalam mode Jalan, gunakan W untuk bergerak naik mengikuti arah tangga dan A/D untuk menjaga posisi di antara sisi tangga. Setelah mencapai dek, dekati pintu dan tekan E untuk masuk.`,
+      description: `Tangga kayu menghubungkan permukaan pekarangan dengan dek lantai ${unit}. Pada model 3D, setiap unit memiliki sepuluh anak tangga berurutan dengan kenaikan sekitar 0,224 meter per anak tangga. Dalam mode Jalan, gunakan W untuk bergerak naik mengikuti arah tangga dan A/D untuk menjaga posisi di antara sisi tangga. Setelah mencapai dek, dekati pintu dan tekan E untuk masuk.`,
       facts: [
         ['Unit rumah', unit],
         ['Jumlah anak tangga pada model', '10'],
@@ -254,8 +252,8 @@ function findInfo(object) {
   return {
     title: (object.name || 'Objek model').replaceAll('_', ' '),
     category: 'OBJEK MODEL 3D',
-    description: 'Objek ini merupakan bagian dari model Rumah Tambi. Nama objek berhasil dibaca dari file GLB, tetapi deskripsi khusus belum dipetakan. Kita dapat menambahkan penjelasan yang lebih akurat setelah memeriksa nama objek di Outliner Blender.',
-    facts: [['Nama mesh', object.name || 'Tidak tersedia'], ['Sumber', 'Model GLB Rumah Tambi']]
+    description: 'Objek ini merupakan bagian dari rekonstruksi Rumah Tambi. Nama objek berhasil dibaca dari hierarki model Blender, tetapi deskripsi khusus belum dipetakan. Penjelasan dapat ditambahkan setelah memeriksa objek di Outliner Blender.',
+    facts: [['Nama mesh', object.name || 'Tidak tersedia'], ['Sumber', 'Model geometri Blender']]
   };
 }
 
@@ -283,8 +281,7 @@ function showWelcome() {
   infoFacts.innerHTML = '<div><span>Interaksi</span><strong>Hover / klik</strong></div><div><span>Kamera</span><strong>Orbit 360°</strong></div>';
 }
 
-// Geometry environment seperti HorizonGround/terrain tidak dipakai untuk menentukan
-// jarak kamera. Mesh tersebut tetap dirender, hanya tidak mendominasi framing.
+
 const NON_FOCUS_NAMES = /horizon.?ground|lahan.?utama|tanah.?alami|tanah.?bergelombang|ground|terrain|landscape|world.?scale|soil|grass.?field|outer.?grass|ground.?cover|sky|background/i;
 
 function calculateModelBounds(root) {
@@ -361,7 +358,7 @@ function frameModel(direction = 'front') {
       document.querySelectorAll('[data-view]').forEach((btn) => btn.classList.toggle('active', btn.dataset.view === direction));
       return;
     }
-    console.warn('[Rumah Tambi] Kamera interior tidak ditemukan pada GLB; gunakan tampak depan sebagai fallback.');
+    console.warn('[Rumah Tambi] Kamera interior tidak ditemukan pada model; gunakan tampak depan sebagai fallback.');
     direction = 'front';
   }
 
@@ -449,183 +446,160 @@ function resize() {
 window.addEventListener('resize', resize);
 new ResizeObserver(resize).observe(viewport);
 
-function loadModel() {
-  const loader = new GLTFLoader();
-  loader.load(
-    MODEL_URL,
-    async (gltf) => {
-      loadingTitle.textContent = 'Menyusun geometri 3D';
-      loadingDetail.textContent = 'File selesai diunduh; menyiapkan mesh dan material…';
-      statusText.textContent = 'Menyiapkan geometri Rumah Tambi…';
-      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
-      modelRoot = gltf.scene;
-      scene.add(modelRoot);
-      const uniqueMaterials = new Set();
-      modelRoot.traverse((object) => {
-        if (!object.isMesh) return;
-        pickables.push(object);
-        if (object.material) {
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          for (const material of materials) {
-            uniqueMaterials.add(material);
-            // Do not overwrite material.color or texture maps from the GLB.
-            if ('envMapIntensity' in material) material.envMapIntensity = 0.7;
-            material.needsUpdate = true;
-          }
-        }
-      });
+async function loadModel() {
+  try {
+    loadingTitle.textContent = 'Membangun geometri Rumah Tambi';
+    loadingDetail.textContent = 'Memuat modul geometri JavaScript hasil pemodelan Blender…';
+    statusText.textContent = 'Menyusun geometri JavaScript…';
+    progressBar.style.width = '0%';
 
-      loadingDetail.textContent = `Membaca ${pickables.length.toLocaleString('id-ID')} mesh dan material…`;
-      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    modelRoot = await createRumahTambiModel(THREE, (progress) => {
+      if (progress.phase === 'geometry') {
+        progressBar.style.width = `${progress.percent}%`;
+        loadingDetail.textContent = progress.detail;
+        loadingTitle.textContent = 'Membangun geometri 3D';
+      }
+    });
+    scene.add(modelRoot);
 
-      // Diagnostics: if these base colors are all white and maps are absent,
-      // the colors were not included in the exported GLB and must be fixed in Blender.
-      console.table([...uniqueMaterials].slice(0, 40).map((material) => ({
-        material: material.name || '(unnamed)',
-        baseColor: material.color ? `#${material.color.getHexString()}` : 'n/a',
-        colorMap: Boolean(material.map),
-        roughness: material.roughness ?? 'n/a',
-        metalness: material.metalness ?? 'n/a'
-      })));
-      console.info(`[Rumah Tambi] ${uniqueMaterials.size} material unik terdeteksi dari GLB.`);
+    const uniqueMaterials = new Set();
+    modelRoot.traverse((object) => {
+      if (!object.isMesh) return;
+      pickables.push(object);
+      if (object.material) {
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of materials) uniqueMaterials.add(material);
+      }
+    });
 
-      modelRoot.visible = true;
-      const framing = calculateModelBounds(modelRoot);
-      modelBounds.copy(framing.bounds);
-      modelBounds.getCenter(modelCenter);
-      const sphere = modelBounds.getBoundingSphere(new THREE.Sphere());
-      modelRadius = Math.max(sphere.radius, 5);
-      totalMeshCount = framing.allCount;
-      frameMeshCount = framing.focusCount;
+    loadingDetail.textContent = `Menyiapkan ${pickables.length.toLocaleString('id-ID')} mesh dan material…`;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
 
-      // Model dapat memiliki koordinat/ukuran jauh lebih besar daripada asumsi awal.
-      // Matikan fog statis dan sesuaikan clipping plane dari ukuran model aktual.
-      scene.fog = null;
-      frameModel('front');
+    console.table([...uniqueMaterials].slice(0, 40).map((material) => ({
+      material: material.name || '(unnamed)',
+      baseColor: material.color ? `#${material.color.getHexString()}` : 'n/a',
+      colorMap: Boolean(material.map),
+      roughness: material.roughness ?? 'n/a',
+      metalness: material.metalness ?? 'n/a'
+    })));
+    console.info(`[Rumah Tambi JS] ${uniqueMaterials.size} material unik dibangun dari modul JavaScript.`);
 
-      const size = modelBounds.getSize(new THREE.Vector3());
-      loadingTitle.textContent = 'Menyiapkan viewer 3D';
-      loadingDetail.textContent = 'Menyusun kamera dan kontrol interaksi…';
-      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    modelRoot.visible = true;
+    const framing = calculateModelBounds(modelRoot);
+    modelBounds.copy(framing.bounds);
+    modelBounds.getCenter(modelCenter);
+    const sphere = modelBounds.getBoundingSphere(new THREE.Sphere());
+    modelRadius = Math.max(sphere.radius, 5);
+    totalMeshCount = framing.allCount;
+    frameMeshCount = framing.focusCount;
 
-      // FPS berjalan di atas model GLB yang sama; Blender tetap menjadi sumber geometri.
-      // Kamera depan dari Blender dipakai sebagai spawn bila ikut diekspor ke GLB.
-      loadingTitle.textContent = 'Menyiapkan mode eksplorasi';
-      loadingDetail.textContent = 'Menyiapkan kontrol Jalan; collision dibuat saat tombol Jalan ditekan…';
-      try {
-        camera.near = 0.05;
-        camera.far = Math.max(1500, modelRadius * 20);
-        camera.updateProjectionMatrix();
-        walkMode = createRumahTambiFPS({
-          camera,
-          renderer,
-          modelRoot,
-          modelBounds,
-          orbitControls: controls,
-          walkButton: walkModeButton,
-          resolveObjectInfo: (object) => {
-            const info = findInfo(object);
-            return { ...info, subtitle: info.category };
-          },
-          // Spawn berada di depan gerbang/jalur batu rumah utama.
-          // Koordinat ini mengikuti jalur batu sekitar z=14 yang mengarah ke tangga z=7..4.
-          spawnPoint: [0.48, 1.69, 15.0],
-          spawnLookAt: [0.48, 2.45, 3.67],
-          spawnCameraName: null,
-          spawnMarkerName: 'FPS_SPAWN_MAIN',
-          eyeHeight: 1.65,
-          moveSpeed: 3.8,
-          sprintSpeed: 6.2,
-          stepHeight: 0.32,
-          playerRadius: 0.25,
-          maxFocusDistance: 6.0,
-          onFocusChange: (object, info, hit, action) => {
-            hoveredObject = object;
-            // FPS is continuous look-to-inspect: changing the aimed object always
-            // updates the information panel instead of leaving an old object pinned.
-            pinnedObject = null;
-            if (object) {
-              showInfo(object, false);
-              if (action?.isDoor) {
-                infoCategory.textContent = action.doorOpen ? `${action.doorId} · PINTU TERBUKA` : `${action.doorId} · PINTU TERTUTUP`;
-                infoDescription.textContent = `${info.description} ${action.doorOpen
-                  ? 'Daun pintu sedang terbuka; tekan E lagi ketika menatap pintu untuk menutupnya.'
-                  : 'Tekan E ketika menatap pintu untuk membukanya.'}`;
-              }
-            } else {
-              showWelcome();
-            }
-          },
-          onInteract: (object, info, hit, action) => {
-            pinnedObject = null;
+    scene.fog = null;
+    frameModel('front');
+
+    const size = modelBounds.getSize(new THREE.Vector3());
+    loadingTitle.textContent = 'Menyiapkan viewer 3D';
+    loadingDetail.textContent = 'Menyusun kamera dan kontrol interaksi…';
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    loadingTitle.textContent = 'Menyiapkan mode eksplorasi';
+    loadingDetail.textContent = 'Menyiapkan kontrol Jalan dan collision…';
+    try {
+      camera.near = 0.05;
+      camera.far = Math.max(1500, modelRadius * 20);
+      camera.updateProjectionMatrix();
+      walkMode = createRumahTambiFPS({
+        camera,
+        renderer,
+        modelRoot,
+        modelBounds,
+        orbitControls: controls,
+        walkButton: walkModeButton,
+        resolveObjectInfo: (object) => {
+          const info = findInfo(object);
+          return { ...info, subtitle: info.category };
+        },
+        spawnPoint: [0.48, 1.69, 15.0],
+        spawnLookAt: [0.48, 2.45, 3.67],
+        spawnCameraName: null,
+        spawnMarkerName: 'FPS_SPAWN_MAIN',
+        eyeHeight: 1.65,
+        moveSpeed: 3.8,
+        sprintSpeed: 6.2,
+        stepHeight: 0.32,
+        playerRadius: 0.25,
+        maxFocusDistance: 6.0,
+        onFocusChange: (object, info, hit, action) => {
+          hoveredObject = object;
+          pinnedObject = null;
+          if (object) {
             showInfo(object, false);
-            if (action && typeof action.doorOpen === 'boolean') {
+            if (action?.isDoor) {
               infoCategory.textContent = action.doorOpen ? `${action.doorId} · PINTU TERBUKA` : `${action.doorId} · PINTU TERTUTUP`;
               infoDescription.textContent = `${info.description} ${action.doorOpen
                 ? 'Daun pintu sedang terbuka; tekan E lagi ketika menatap pintu untuk menutupnya.'
                 : 'Tekan E ketika menatap pintu untuk membukanya.'}`;
             }
-          },
-          onModeChange: (locked) => {
-            cameraTween = null;
-            walkModeButton?.classList.toggle('active', locked);
-            renderer.domElement.classList.toggle('fps-active', locked);
-            document.querySelector('.viewer')?.classList.toggle('walk-mode-active', locked);
-            viewLabel.textContent = locked ? 'MODE JALAN · PANDANGAN ORANG PERTAMA' : lastOrbitViewLabel;
-            statusText.textContent = locked
-              ? 'Mode Jalan aktif · WASD bergerak · E informasi · Esc keluar'
-              : modelStatusText;
-            if (!locked) {
-              pinnedObject = null;
-              hoveredObject = null;
-              renderer.domElement.classList.remove('hover-cursor');
-              document.querySelector('.viewer')?.classList.remove('walk-mode-active');
-              showWelcome();
-            }
-          },
-        });
-      } catch (fpsError) {
-        console.error('[Rumah Tambi] Mode FPS gagal disiapkan:', fpsError);
-        if (walkModeButton) {
-          walkModeButton.disabled = true;
-          walkModeButton.title = 'Mode Jalan tidak dapat disiapkan. Periksa Console.';
-        }
-        statusText.textContent = 'Viewer 3D aktif · Mode Jalan perlu diperiksa';
-      }
-
-      console.info('[Rumah Tambi] GLB berhasil dimuat', {
-        meshes: pickables.length,
-        visibleMeshes: totalMeshCount,
-        framingMeshes: frameMeshCount,
-        framingBoundsUsed: framing.usedFocusBounds ? 'non-ground scene objects' : 'all visible objects',
-        bounds: { x: +size.x.toFixed(2), y: +size.y.toFixed(2), z: +size.z.toFixed(2) },
-        center: { x: +modelCenter.x.toFixed(2), y: +modelCenter.y.toFixed(2), z: +modelCenter.z.toFixed(2) },
-        radius: +modelRadius.toFixed(2),
-        cameraDistance: +fitDistanceForSphere(modelRadius).toFixed(2)
+          } else showWelcome();
+        },
+        onInteract: (object, info, hit, action) => {
+          pinnedObject = null;
+          showInfo(object, false);
+          if (action && typeof action.doorOpen === 'boolean') {
+            infoCategory.textContent = action.doorOpen ? `${action.doorId} · PINTU TERBUKA` : `${action.doorId} · PINTU TERTUTUP`;
+            infoDescription.textContent = `${info.description} ${action.doorOpen
+              ? 'Daun pintu sedang terbuka; tekan E lagi ketika menatap pintu untuk menutupnya.'
+              : 'Tekan E ketika menatap pintu untuk membukanya.'}`;
+          }
+        },
+        onModeChange: (locked) => {
+          cameraTween = null;
+          walkModeButton?.classList.toggle('active', locked);
+          renderer.domElement.classList.toggle('fps-active', locked);
+          document.querySelector('.viewer')?.classList.toggle('walk-mode-active', locked);
+          viewLabel.textContent = locked ? 'MODE JALAN · PANDANGAN ORANG PERTAMA' : lastOrbitViewLabel;
+          statusText.textContent = locked
+            ? 'Mode Jalan aktif · WASD bergerak · E informasi · Esc keluar'
+            : modelStatusText;
+          if (!locked) {
+            pinnedObject = null;
+            hoveredObject = null;
+            renderer.domElement.classList.remove('hover-cursor');
+            document.querySelector('.viewer')?.classList.remove('walk-mode-active');
+            showWelcome();
+          }
+        },
       });
-
-      loadingPanel.hidden = true;
-      modelStatusText = `Model dimuat · ${pickables.length.toLocaleString('id-ID')} mesh · area ${size.x.toFixed(0)} × ${size.y.toFixed(0)} × ${size.z.toFixed(0)}`;
-      if (!walkMode?.pointerControls?.isLocked) statusText.textContent = modelStatusText;
-      showWelcome();
-    },
-    (event) => {
-      if (event.total > 0) {
-        const percent = Math.round((event.loaded / event.total) * 100);
-        progressBar.style.width = `${percent}%`;
-        loadingDetail.textContent = `${percent}% · ${(event.loaded / 1048576).toFixed(1)} MB`;
-      } else {
-        loadingDetail.textContent = `${(event.loaded / 1048576).toFixed(1)} MB diterima…`;
+    } catch (fpsError) {
+      console.error('[Rumah Tambi] Mode FPS gagal disiapkan:', fpsError);
+      if (walkModeButton) {
+        walkModeButton.disabled = true;
+        walkModeButton.title = 'Mode Jalan tidak dapat disiapkan. Periksa Console.';
       }
-    },
-    (error) => {
-      console.error('Gagal memuat GLB:', error);
-      loadingPanel.hidden = true;
-      errorPanel.hidden = false;
-      errorMessage.textContent = `Tidak bisa membaca ${MODEL_URL}. Periksa nama file (termasuk ekstensi .glb), lalu pastikan file berada di folder public/models/.`;
-      statusText.textContent = 'Gagal memuat model';
+      statusText.textContent = 'Viewer 3D aktif · Mode Jalan perlu diperiksa';
     }
-  );
+
+    console.info('[Rumah Tambi] Model dibangun dari JavaScript', {
+      meshes: pickables.length,
+      visibleMeshes: totalMeshCount,
+      framingMeshes: frameMeshCount,
+      framingBoundsUsed: framing.usedFocusBounds ? 'non-ground scene objects' : 'all visible objects',
+      bounds: { x: +size.x.toFixed(2), y: +size.y.toFixed(2), z: +size.z.toFixed(2) },
+      center: { x: +modelCenter.x.toFixed(2), y: +modelCenter.y.toFixed(2), z: +modelCenter.z.toFixed(2) },
+      radius: +modelRadius.toFixed(2),
+      cameraDistance: +fitDistanceForSphere(modelRadius).toFixed(2)
+    });
+
+    loadingPanel.hidden = true;
+    modelStatusText = `Model dibangun dengan JavaScript · ${pickables.length.toLocaleString('id-ID')} mesh · area ${size.x.toFixed(0)} × ${size.y.toFixed(0)} × ${size.z.toFixed(0)}`;
+    if (!walkMode?.pointerControls?.isLocked) statusText.textContent = modelStatusText;
+    showWelcome();
+  } catch (error) {
+    console.error('[Rumah Tambi JS] Gagal membangun geometri:', error);
+    loadingPanel.hidden = true;
+    errorPanel.hidden = false;
+    errorMessage.textContent = `Geometri JavaScript gagal dibangun: ${error.message}`;
+    statusText.textContent = 'Gagal membangun model JavaScript';
+  }
 }
 
 // Camera view buttons work without a numpad.
